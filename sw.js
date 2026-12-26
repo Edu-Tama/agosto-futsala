@@ -1,5 +1,5 @@
 /* FutSala Villaverde · funcionamiento sin conexión */
-const CACHE = 'villaverde-v4';
+const CACHE = 'villaverde-v5';
 const ASSETS = ['./', './index.html', './lecturas.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

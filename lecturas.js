@@ -1,12 +1,31 @@
 /* Lee la jugada · lecturas de juego de la semana. Las jugadas NO están aquí: llegan del servidor con el código de cada jugadora. */
 const Lecturas=(()=>{
 "use strict";
+/* Modo vista: solo lectura. Lo que se toque se queda en este móvil hasta cerrar la app */
+const ST=store;let VT=ST.get('vista',null);
+(()=>{const v=location.hash.match(/^#v=([a-z0-9]{12})$/i);if(v){VT={k:v[1].toLowerCase(),j:VT&&VT.j||''};ST.set('vista',VT);history.replaceState(null,'',location.pathname+location.search)}else if(/^#k=[a-z0-9]{12}$/i.test(location.hash)&&VT){VT=null;ST.set('vista',null)}})();
+return montar(VT?(()=>{const d={};return{get:(k,x)=>k==='objno'?ST.get('vobj',false):k in d?d[k]:x,set:(k,v)=>{k==='objno'?v&&ST.set('vobj',true):d[k]=v}}})():ST);
+function montar(store){
 const U='https://hvxqmsmapmxcjyhuxoij.supabase.co/rest/v1/rpc/',K='sb_publishable_cQCQKEDkxKMc8vfX56IYfg_QzKbM6ER';
 const E=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const $=i=>document.getElementById(i),A=()=>$('lx'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const rpc=async(f,b)=>{const r=await fetch(U+f,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Error(r.status);return r.json()};
+const red=async(f,b)=>{const r=await fetch(U+f,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Error(r.status);return r.json()};
+const SIM={asis:{},rpe:{},fic:{}};
+const rpc=async(f,b)=>{if(!VT)return red(f,b);
+ if(f==='jug_responder')return true;
+ if(f==='jug_marcar'){SIM[b.p_tipo][b.p_id]={v:b.p_tipo==='rpe'?+b.p_valor:b.p_valor,...(b.p_motivo?{m:b.p_motivo}:{})};return true}
+ if(f==='jug_ficha_guardar'){const h=new Date().toLocaleDateString('sv');if(b.p_tipo==='bien')SIM.fic.molestia=null;else SIM.fic[b.p_tipo]={...b.p_datos,desde:h};return true}
+ await barra();const d=await red('jug_ver',{p_clave:VT.k,p_que:f,p_como:VT.j});
+ if(d&&f==='jug_inicio')for(const t of['asis','rpe'])Object.assign(d.mias[t],SIM[t]);
+ if(d&&f==='jug_ficha')Object.assign(d,SIM.fic);return d};
+let bar=null;
+function barra(){return bar=bar||(async()=>{let L;try{L=await red('jug_ver',{p_clave:VT.k,p_que:'lista'})}catch(e){bar=null;throw e}
+ if(!L){ST.set('vista',null);location.reload();throw 0}
+ if(!L.includes(VT.j)){VT.j=L[0];ST.set('vista',VT)}
+ const d=document.createElement('div');d.id='vb';d.innerHTML=`<label for="vs">Ves la app de</label><select id="vs">${L.map(n=>`<option${n===VT.j?' selected':''}>${E(n)}</option>`).join('')}</select><button id="vx">Salir</button><small>Modo vista. Nada de lo que toques se envía.</small>`;
+ document.querySelector('main').before(d);$('vs').onchange=()=>{VT.j=$('vs').value;ST.set('vista',VT);location.reload()};$('vx').onclick=()=>{ST.set('vista',null);location.reload()}})()}
 let M=null,S=[],D=null,i=0,P={},R=[],raf=0,tm=0,t0=0,voz=['',''],jugando=false,cargando=false;
-const clave=()=>store.get('clave','');
+const clave=()=>VT?VT.k:store.get('clave','');
 /* El enlace personal trae el código tras #k= : se guarda y se quita de la barra */
 (()=>{const m=location.hash.match(/^#k=([a-z0-9]{12})$/i);if(m){store.set('clave',m[1].toLowerCase());store.set('lec',null);store.set('bib',null);store.set('por',null);store.set('foto',null);store.set('grada',0);store.set('fic',null);store.set('objno',false);store.set('ini',null);history.replaceState(null,'',location.pathname+location.search)}})();
 const pos=v=>typeof v[0]==='string'?[v[1],v[2]]:v;
@@ -79,7 +98,7 @@ function fin(){const T=S.length,ok=R.filter(r=>r.n===2).length,w=R.map((r,k)=>[r
  if($('en'))$('en').onclick=async()=>{const b=$('en');b.disabled=true;b.textContent='Enviando…';try{const r=await rpc('jug_responder',{p_clave:clave(),p_semana:D.semana,p_datos:{r:R.map((r,k)=>({id:S[k].id,n:r.n,o:r.k,s:Math.round(r.s*10)/10})),papel:voz[0],hablar:voz[1]}});if(r!==true)throw 0;D.enviada=true;store.set('lec',D);b.textContent='Enviado';$('em').textContent='Gracias. Nos vemos en la pista.'}catch(e){b.disabled=false;b.textContent='Enviar';$('em').textContent='No se ha podido enviar. Comprueba la conexión y prueba otra vez.'}};
  scrollTo(0,0)}
 function pedirCodigo(msg){A().innerHTML=`<div class="card"><span class="tag">Tu equipo</span><h2 class="mt8">Entra con tu código</h2><p class="mt8">Tama te ha pasado un enlace personal. Ábrelo, o pégalo aquí si ya tienes la app en la pantalla de inicio.</p><input id="cd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu enlace o código" placeholder="Enlace o código" style="width:100%;min-height:52px;font-size:17px;border-radius:12px;border:1px solid var(--linea);background:var(--card2);padding:0 14px;margin:14px 0 10px"><button class="b go" id="ce">Entrar</button><p class="sub mt8" id="cm">${E(msg||'Solo te lo pedirá una vez en este móvil.')}</p></div>`;
- $('ce').onclick=()=>{const m=$('cd').value.trim().match(/([a-z0-9]{12})$/i);if(!m){$('cm').textContent='Ese código no está completo. Cópialo entero desde el mensaje.';return}store.set('clave',m[1].toLowerCase());store.set('lec',null);store.set('bib',null);store.set('por',null);store.set('foto',null);store.set('grada',0);store.set('fic',null);store.set('objno',false);D=null;M=null;H=null;G=null;store.set('ini',null);cargar(true);cargarM()}}
+ $('ce').onclick=()=>{const vv=$('cd').value.trim().match(/#v=([a-z0-9]{12})$/i);if(vv){ST.set('vista',{k:vv[1].toLowerCase(),j:''});location.reload();return}const m=$('cd').value.trim().match(/([a-z0-9]{12})$/i);if(!m){$('cm').textContent='Ese código no está completo. Cópialo entero desde el mensaje.';return}store.set('clave',m[1].toLowerCase());store.set('lec',null);store.set('bib',null);store.set('por',null);store.set('foto',null);store.set('grada',0);store.set('fic',null);store.set('objno',false);D=null;M=null;H=null;G=null;store.set('ini',null);cargar(true);cargarM()}}
 /* Si una compañera de la jugada es ella misma, se cambia por otra */
 const ELENCO=['Raquel','Coro','Sofi','Carmen','Clara','Lucía'];
 const propia=j=>{let t=JSON.stringify(j);if(!t.includes(D.jugadora))return j;const o=ELENCO.find(n=>!t.includes(n));return o?JSON.parse(t.split(D.jugadora).join(o)):j};
@@ -180,4 +199,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clave()&&
 async function cargarH(){try{const d=await rpc('jug_portada',{p_clave:clave()});if(!d||!d.v)return;const c=JSON.stringify(d)!==JSON.stringify(H);H=d;store.set('por',d);if(c&&!$('pg'))pintaH();if(c)pintaYo()}catch(e){}}
 function portada(m){if(!clave())return render(m);parar();m.innerHTML='<div class="lx" id="lp"><p class="sub mt">Cargando…</p></div>';M=M||store.get('ini',null);H=H||store.get('por',null);pintaH();punto();cargarH().then(cargarG);cargarM()}
 return{render,parar,biblioteca,portada,miFicha};
+}
 })();
