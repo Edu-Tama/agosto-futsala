@@ -1,8 +1,8 @@
 {
   "id": "/agosto-futsala/",
-  "name": "Agosto FutSala Villaverde",
-  "short_name": "Agosto FSV",
-  "description": "Trabajo previo individual · Agosto 2026",
+  "name": "FutSala Villaverde · Jugadoras",
+  "short_name": "Villaverde",
+  "description": "La app de las jugadoras · Temporada 26-27",
   "start_url": "/agosto-futsala/",
   "scope": "/agosto-futsala/",
   "display": "standalone",
