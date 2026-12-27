@@ -185,6 +185,16 @@ async function traeFoto(){const v=H&&H.historia&&H.historia.foto;if(!v)return;co
 const ponFoto=j=>{const i=$('hf');if(i&&i.src!==j){i.src=j;i.parentNode.classList.add('con')}};
 /* Mi ficha: su objetivo, sus números, cómo le sientan los entrenos y sus molestias */
 let G=null,mz='',mg=0,cam=false;
+/* El partido en directo: marcador, goles y reloj. Se mira cada 20 segundos mientras se juega y solo con la app delante */
+let DI=null,dq=0,dr=0;
+const dSeg=()=>DI.s+(DI.run?DI.hace+Math.floor((performance.now()-DI.t)/1000):0),dMudo=()=>DI.run&&DI.hace+(performance.now()-DI.t)/1000>240,dPar=p=>p===1?'1ª parte':'2ª parte';
+async function cargarD(){try{const d=await rpc('jug_directo',{p_clave:clave()}),a=DI;DI=d&&!d.off&&d.g?{...d,t:performance.now()}:null;pintaD(a)}catch(e){pintaR()}}
+async function cicloD(){clearTimeout(dq);if(document.hidden||!$('dv')||!clave())return;await cargarD();if(!$('dv'))return;clearTimeout(dq);const h=ahora()[0],hoy=M&&M.eventos.some(e=>e.tipo==='partido'&&e.fecha===h);if(DI?DI.p!=='fin':hoy)dq=setTimeout(cicloD,DI?2e4:6e4)}
+function pintaR(){const c=$('dc');if(!c||!DI)return;const x=dSeg(),m=dMudo();c.textContent=DI.p==='fin'?'Final':DI.p==='des'?'Descanso':m?'–':Math.floor(x/60)+':'+String(x%60).padStart(2,'0');$('dt').textContent=DI.p==='fin'?'Partido terminado':DI.p==='des'?'Ahora vuelven':m?'Sin señal del pabellón desde hace '+Math.round((DI.hace+(performance.now()-DI.t)/1000)/60)+' minutos':dPar(DI.p)+(DI.run?'':', reloj parado')}
+function pintaD(a){const c=$('dv');if(!c)return;clearInterval(dr);if(!DI){c.innerHTML='';return}
+ const mio=a&&a.id===DI.id&&DI.a>a.a,su=a&&a.id===DI.id&&DI.b>a.b,L=DI.g.slice().reverse();
+ c.innerHTML=`<section class="di${DI.p==='fin'?' fin':''}" aria-label="Partido de hoy"><div class="dh"><b>${DI.p==='fin'?'Hoy':'En directo'}</b><span id="dt"></span></div><div class="ds"><div class="n"><i>Villaverde</i><b class="${mio?'gol':''}">${DI.a}</b></div><div id="dc" class="${DI.p==='fin'||DI.p==='des'?'tx':''}"></div><div><i>${E(DI.r)}</i><b class="${su?'gol':''}">${DI.b}</b></div></div><p class="vo" role="status">${mio?'Gol del Villaverde. ':su?'Gol del rival. ':''}Villaverde ${DI.a}, ${E(DI.r)} ${DI.b}</p>${L.length?`<ol>${L.map(g=>`<li class="${g.u?'u':''}"><em>${g.a}-${g.b}</em><b>${g.u?E(g.n)||'Gol nuestro':'Gol de '+E(DI.r)}</b><span>${dPar(g.p)}, min ${g.m}</span></li>`).join('')}</ol>`:''}</section>`;
+ pintaR();if(DI.run)dr=setInterval(()=>$('dc')?pintaR():clearInterval(dr),1000);if(mio&&!calm)papelillos(c.firstChild)}
 const OBJ={dec:['Decidir mejor con el balón','Pasar, conducir o tirar en el momento justo'],gol:['Marcar más','Llegar al área y acabar la jugada'],mov:['Moverme mejor en el 4-0','Saber cuándo entrar, salir y arrastrar'],fis:['Aguantar el ritmo','Llegar entera al final del partido'],def:['Defender y volver rápido','Que no me ganen la espalda'],pie:['Jugar mejor con el pie','Sacar al equipo de la presión'],uno:['Ganar los mano a mano','Salir a tiempo y achicar'],voz:['Hablar más y ordenar','Que la defensa me oiga siempre']},
  ZON=['Tobillo','Pie','Gemelo','Rodilla','Isquio','Cuádriceps','Aductor','Cadera','Espalda','Hombro','Mano','Otra'],GRA=['','Me molesta, pero puedo entrenar','Me limita','No puedo entrenar'],
  opc=()=>H&&H.gk?['pie','uno','voz']:['dec','gol','mov','fis','def'],dias=d=>Math.floor((Date.now()-new Date(d+'T00:00'))/864e5);
@@ -192,7 +202,7 @@ const listaObj=k=>opc().map(x=>`<button class="b ob1" data-ob="${x}" aria-presse
 async function cargarG(){try{const d=await rpc('jug_ficha',{p_clave:clave()});if(!d)return;G=d;store.set('fic',d);pregunta();pintaYo()}catch(e){}}
 async function guardaG(t,d,msg){let ok=false;try{ok=await rpc('jug_ficha_guardar',{p_clave:clave(),p_tipo:t,p_datos:d})===true}catch(e){}if(ok){await cargarG()}const x=$('gm');if(x)x.textContent=ok?msg:'No se ha guardado. Comprueba la conexión y prueba otra vez.';return ok}
 /* La primera vez que entra, una sola pregunta. Puede dejarla para luego */
-function pregunta(){const c=$('lp');if(!c||!G||!H||G.objetivo||store.get('objno',false)||$('pg'))return;const d=document.createElement('div');d.id='pg';d.className='pg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','pgt');
+function pregunta(){const c=$('lp');if(!c||!G||!H||G.objetivo||store.get('objno',false)||$('pg')||DI||M&&M.eventos.some(e=>e.tipo==='partido'&&e.fecha===ahora()[0]))return;const d=document.createElement('div');d.id='pg';d.className='pg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','pgt');
  d.innerHTML=`<div><h2 class="tt" id="pgt">${E(H.jugadora)}, ¿en qué quieres mejorar?</h2><p>Elige una cosa. La puedes cambiar cuando quieras.</p>${listaObj('')}<button class="b" id="pgn" style="text-align:center;margin-top:14px;background:none">Ahora no</button><p class="sub mt8" id="gm" role="status"></p></div>`;c.append(d);
  const fuera=()=>{store.set('objno',true);d.remove()};$('pgn').onclick=fuera;d.querySelectorAll('[data-ob]').forEach(b=>b.onclick=async()=>{b.setAttribute('aria-pressed',true);if(await guardaG('objetivo',{k:b.dataset.ob},''))fuera();else b.setAttribute('aria-pressed',false)})}
 function pintaYo(){const c=$('mf');if(!c||!H)return;cabYo('Mi ficha');const o=G&&G.objetivo,mo=G&&G.molestia,viejo=o&&dias(o.desde)>=30,R=H.rpe||[];
@@ -209,9 +219,9 @@ function pintaYo(){const c=$('mf');if(!c||!H)return;cabYo('Mi ficha');const o=G&
 /* Un punto en Semana si le queda algo por contestar */
 function punto(){const b=document.querySelector('nav [data-v=hoy]');if(!b)return;let p=false;if(M){const[h]=ahora();p=!!pendRpe()||M.eventos.some(e=>e.tipo==='partido'&&e.fecha>=h&&!M.mias.asis[e.id]&&M.eventos.find(x=>x.tipo===e.tipo&&!x.susp&&x.fecha>=h)===e)}b.classList.toggle('av',p);b.setAttribute('aria-label',p?'Semana, tienes algo por contestar':'Semana')}
 function miFicha(m){if(!clave())return render(m);parar();m.innerHTML='<div class="lx" id="mf"><p class="sub mt">Cargando…</p></div>';H=H||store.get('por',null);G=G||store.get('fic',null);cam=false;pintaYo();cargarH();cargarG()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clave()&&($('lp')||$('mf')))cargarH()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clave()&&($('lp')||$('mf')))cargarH();if(!document.hidden)cicloD()});
 async function cargarH(){try{const d=await rpc('jug_portada',{p_clave:clave()});if(!d||!d.v)return;const c=JSON.stringify(d)!==JSON.stringify(H);H=d;store.set('por',d);if(c&&!$('pg'))pintaH();if(c)pintaYo()}catch(e){}}
-function portada(m){if(!clave())return render(m);parar();m.innerHTML='<div class="lx" id="lp"><p class="sub mt">Cargando…</p></div>';M=M||store.get('ini',null);H=H||store.get('por',null);pintaH();punto();cargarH().then(cargarG);cargarM()}
+function portada(m){if(!clave())return render(m);parar();m.innerHTML='<div class="lx" id="dv"></div><div class="lx" id="lp"><p class="sub mt">Cargando…</p></div>';M=M||store.get('ini',null);H=H||store.get('por',null);pintaH();punto();cargarH().then(cargarG);pintaD();Promise.resolve(cargarM()).then(cicloD)}
 return{render,parar,biblioteca,portada,miFicha};
 }
 })();
