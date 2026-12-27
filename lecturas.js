@@ -68,7 +68,7 @@ const ahora=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return[`${d.g
 async function cargarM(){try{const d=await rpc('jug_inicio',{p_clave:clave()});if(!d||!d.eventos)return;M=d;store.set('ini',d);punto();if($('ini'))pintaM()}catch(e){}}
 function pendRpe(){const[h,t]=ahora(),fin=Object.fromEntries(M.eventos.filter(e=>e.tipo==='entreno').map(e=>[e.id,e.fin||'23:59']));return(M.rpe||[]).filter(x=>!M.mias.rpe[x]&&(x<h||(x===h&&t>=(fin[x]||'23:59')))).pop()}
 /* Nuestra frase: en los buenos momentos y en los malos */
-const COR='<svg class="cor" viewBox="0 0 24 22" role="img" aria-label="corazón verde"><path d="M12 21.500 2.600 12.200A6.100 6.100 0 0 1 11.200 3.500l.8.8.8-.8a6.100 6.100 0 0 1 8.600 8.700z"/></svg>',lema=()=>`<p class="lem">Esto es Villaverde ${COR}</p>`,conCor=t=>/^esto es villaverde\W*$/i.test(t.trim())?'Esto es Villaverde '+COR:E(t);
+const COR='<svg class="cor" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.500 2.600 12.200A6.100 6.100 0 0 1 11.200 3.500l.8.8.8-.8a6.100 6.100 0 0 1 8.600 8.700z"/></svg>',lema=()=>`<p class="lem">${COR} Esto es Villaverde ${COR}</p>`,conCor=t=>/^esto es villaverde\W*$/i.test(t.trim())?COR+' Esto es Villaverde '+COR:E(t);
 /* La semana que toca, de lunes a domingo: entrenos y partido. Lo de la siguiente va plegado */
 const lunes=(f,n=0)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7+n);return d.toLocaleDateString('sv')};
 function semana(){const[h,t]=ahora(),V=M.eventos.filter(e=>e.fecha>h||(e.fecha===h&&t<(e.fin||e.hora||'23:59'))),p=V.find(e=>!e.susp)||V[0];if(!p)return{L:[],SU:[],NX:[]};const w=lunes(p.fecha),x=lunes(p.fecha,7),o=e=>e.tipo==='partido'?1:0;
