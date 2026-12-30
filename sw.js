@@ -1,6 +1,6 @@
 /* FutSala Villaverde · funcionamiento sin conexión */
-const CACHE = 'villaverde-v13';
-const ASSETS = ['./', './index.html', './lecturas.js?v=13', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'villaverde-v14';
+const ASSETS = ['./', './index.html', './lecturas.js?v=14', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
